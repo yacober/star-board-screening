@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
-    <title>科创板筛选体系</title>
+    <title>科创板筛选器</title>
     <style>
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
       body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
@@ -373,6 +373,48 @@
       html[data-theme="dark"] .alert.veto{color:#efa6ad}
       html[data-theme="dark"] .alert.pos{color:#7fd6a8}
       html[data-theme="dark"] .caveats{color:#e2c078;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+
+      /* 抬头：科创板筛选器（醒目大标题，日期单独一行、弱化） */
+      .hero{order:1;margin:8px 0 16px}
+      .hero-top{display:flex;align-items:flex-start;gap:12px}
+      .hero-titlewrap{min-width:0}
+      .hero-title{margin:0;font-size:clamp(34px,7.5vw,48px);line-height:1.06;font-weight:800;letter-spacing:-.03em;color:var(--ink)}
+      .hero-title .accent{color:var(--blue-deep)}
+      html[data-theme="dark"] .hero-title .accent{color:var(--blue)}
+      .hero-date{margin-top:8px;font-size:12.5px;font-weight:500;color:var(--ink3);letter-spacing:.04em}
+      .hero-desc{margin:12px 0 0;font-size:14px;line-height:1.65;color:var(--ink2);max-width:660px}
+      .hero .themebtn{margin-left:auto;margin-top:8px;flex:none}
+
+      /* 交互细节打磨 */
+      .fold>summary{transition:box-shadow .25s var(--spring),transform .25s var(--spring)}
+      @media (hover:hover){ .fold>summary:hover{transform:translateY(-1px)} .themebtn:hover{transform:translateY(-1px)} }
+      .fold>summary::after{transition:background .25s var(--spring),color .25s var(--spring)}
+      .fold[open ]>summary::after{background:var(--ink);color:#fff}
+      html[data-theme="dark"] .fold[open ]>summary::after{background:#d9dfea;color:#232833}
+      .controls{transition:box-shadow .3s var(--spring)}
+      .controls.stuck{box-shadow:var(--inset),0 18px 40px -14px rgba(28,36,52,.32)}
+      .searchwrap{position:relative;flex:1;display:flex;min-width:0}
+      .searchwrap input[type=search]{width:100%;padding-right:40px}
+      .searchwrap input[type=search]::-webkit-search-cancel-button{display:none}
+      .clearbtn{position:absolute;right:5px;top:50%;transform:translateY(-50%);display:none;align-items:center;justify-content:center;
+        width:32px;height:32px;min-height:32px;border:none;border-radius:50%;background:rgba(120,130,150,.16);color:var(--ink2);font-size:14px;line-height:1;padding:0}
+      .clearbtn.on{display:inline-flex}
+      .clearbtn:active{transform:translateY(-50%) scale(.92)}
+      .resetbtn{margin-top:12px;border:1px solid var(--hair);background:rgba(255,255,255,.7);color:var(--blue-deep);
+        border-radius:999px;padding:8px 18px;font-size:13.5px;font-weight:650;min-height:40px}
+      .resetbtn:active{transform:scale(.96)}
+      html[data-theme="dark"] .resetbtn{background:rgba(255,255,255,.08)}
+      .backtop{position:fixed;right:16px;bottom:calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 18px);z-index:35;
+        display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:9px 16px;border-radius:999px;border:1px solid var(--glass-line);
+        background:var(--glass-strong);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);
+        box-shadow:var(--inset),var(--shadow-lg);color:var(--ink);font-size:13px;font-weight:650;
+        opacity:.92;transition:opacity .3s var(--spring),box-shadow .3s var(--spring)}
+      .backtop.on{opacity:1;box-shadow:var(--inset),0 18px 40px -12px rgba(28,36,52,.38)}
+      .backtop:active{transform:scale(.95)}
+      .backtop svg{width:15px;height:15px}
+      .cslider.dragging{cursor:grabbing}
+      #minScoreVal{font-variant-numeric:tabular-nums;min-width:44px}
+      @media (prefers-reduced-motion:reduce){ .backtop,.fold>summary{transition:none} }
     </style>
     <script>
       /* 首屏前定主题：默认跟随系统深浅，避免闪烁；切换按钮在页面右上角 */
@@ -381,11 +423,16 @@
   </head>
   <body>
     <div class="wrap">
-      <div class="snapshot">
-        <span class="tag">双情景评分，2026年12月12日</span>
-        <span class="note">518 只科创板股票，七维评分后分成入选 / 观察 / 排除三池。下面先看名单，点任意一只股票，再看它的分数、理由和数据来源。</span>
-        <button class="themebtn" id="themeBtn" type="button" aria-pressed="false" aria-label="切换到暗黑模式"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span>暗黑</span></button>
-      </div>
+      <header class="hero">
+        <div class="hero-top">
+          <div class="hero-titlewrap">
+            <h1 class="hero-title">科创板<span class="accent">筛选器</span></h1>
+            <div class="hero-date">2026年12月12日</div>
+          </div>
+          <button class="themebtn" id="themeBtn" type="button" aria-pressed="false" aria-label="切换到暗黑模式"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span>暗黑</span></button>
+        </div>
+        <p class="hero-desc">518 只科创板股票，七维评分后分成入选 / 观察 / 排除三池。下面先看名单，点任意一只股票，再看它的分数、理由和数据来源。</p>
+      </header>
 
       <div class="scenbar" aria-label="情景切换">
         <span class="lbl">查看情景</span>
@@ -546,7 +593,10 @@
         <div>
           <div class="controls">
             <div class="searchrow">
-              <input type="search" id="q" placeholder="搜代码或名称，如 688127 / 蓝特" aria-label="搜索股票" />
+              <div class="searchwrap">
+                <input type="search" id="q" placeholder="搜代码或名称，如 688127 / 蓝特" aria-label="搜索股票" autocomplete="off" />
+                <button class="clearbtn" id="qClear" type="button" aria-label="清除搜索">✕</button>
+              </div>
               <select id="sort" aria-label="排序">
                 <option value="s">按综合分（当前情景）</option>
                 <option value="d">按压力变化 Δ（跌幅优先）</option>
@@ -565,7 +615,7 @@
               <div class="slabel"><span>最低综合分</span> <div class="cslider" id="minScore" data-min="0" data-max="85" data-step="1" data-value="0" role="slider" tabindex="0" aria-label="最低综合分" aria-valuemin="0" aria-valuemax="85" aria-valuenow="0" aria-valuetext="不限"><span class="cs-track"><span class="cs-fill"></span></span><span class="cs-thumb"></span></div> <b id="minScoreVal">不限</b></div>
             </div>
           </div>
-          <p class="shown" id="shown"></p>
+          <p class="shown" id="shown" aria-live="polite"></p>
           <div class="cards" id="cards"></div>
         </div>
 
@@ -574,6 +624,7 @@
         </aside>
       </div>
       <div class="scrim" id="scrim"></div>
+      <button class="backtop" id="backTop" type="button" aria-label="回到顶部"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>回到顶部</button>
 
       <details class="fold"><summary>阈值实验室</summary>
       <section class="panel glass" aria-label="阈值实验室">
@@ -730,7 +781,7 @@
           <div class="srcitem"><b>公告数据</b><span>巨潮资讯：每家公司最新公告，含公告编号</span><span>同源检索：解禁、监管、事件三类公告</span></div>
           <div class="srcitem"><b>行业数据</b><span>申万一级行业分类，AKShare当前快照</span></div>
           <div class="srcitem"><b>压力情景数据</b><span>美联储点阵图：2026年9月16日，有效期至2026年12月16日</span><span>北向持股：2026年9月30日，数据滞后</span><span>科创50指数588000成分股：2026年12月11日</span></div>
-          <div class="srcitem"><b>版本信息</b><span>双情景评分，2026年12月12日</span><span>基线为当前评分，压力版为美联储再加息100个基点的情景测算</span></div>
+          <div class="srcitem"><b>版本信息</b><span>科创板筛选器，2026年12月12日</span><span>基线为当前评分，压力版为美联储再加息100个基点的情景测算</span></div>
         </div>
       </section>
       </details>
@@ -864,7 +915,34 @@
       window.addEventListener("load", moveInk);
       if(document.fonts && document.fonts.ready) document.fonts.ready.then(moveInk);
 
-      $("q").addEventListener("input", function(){ state.q = this.value.trim(); renderList(); });
+      /* 搜索防抖：连续输入时只在停顿后重渲染一次，避免每敲一键就重建 518 张卡片；
+         有内容时显示清除按钮，点一下清空并立即恢复名单 */
+      var qTimer = 0;
+      function syncClearBtn(){ $("qClear").classList.toggle("on", $("q").value.length > 0); }
+      $("q").addEventListener("input", function(){
+        var v = this.value.trim();
+        syncClearBtn();
+        if(qTimer) clearTimeout(qTimer);
+        qTimer = setTimeout(function(){ state.q = v; renderList(); }, 140);
+      });
+      $("qClear").addEventListener("click", function(){
+        if(qTimer) clearTimeout(qTimer);
+        $("q").value = ""; state.q = ""; syncClearBtn(); renderList();
+        try{ $("q").focus({ preventScroll:true }); }catch(err){ $("q").focus(); }
+      });
+      /* 快捷键：不在输入框里时按 / 直接聚焦搜索；搜索框里按 Esc 先清空 */
+      document.addEventListener("keydown", function(e){
+        var t = e.target, tag = t && t.tagName;
+        var typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable);
+        if(e.key === "/" && !typing){
+          e.preventDefault();
+          try{ $("q").focus({ preventScroll:false }); }catch(err){ $("q").focus(); }
+          var ctl = document.querySelector(".controls");
+          if(ctl) ctl.scrollIntoView({ block:"start", behavior: reduceMotion ? "auto" : "smooth" });
+        } else if(e.key === "Escape" && t === $("q") && $("q").value){
+          $("q").value = ""; state.q = ""; syncClearBtn(); renderList();
+        }
+      });
       $("sort").addEventListener("change", function(){ state.sort = this.value; renderList(); });
       $("ind").addEventListener("change", function(){ state.ind = this.value; renderList(); });
       /* 拖动期间名单零重渲染：input 只更新数字标签，名单等松手（change）后
@@ -1071,7 +1149,7 @@
         var list = filtered();
         listSig = sigOf();
         $("shown").innerHTML = shownHTML(list.length);
-        $("cards").innerHTML = list.length ? list.map(cardHTML).join("") : '<div class="empty">没有符合条件的股票，松一下筛选条件试试。</div>';
+        $("cards").innerHTML = list.length ? list.map(cardHTML).join("") : '<div class="empty">没有符合条件的股票，松一下筛选条件试试。<br><button class="resetbtn" type="button" data-reset="1">清除全部筛选</button></div>';
       }
       /* 最低分筛选的快速通道：其它条件没变时不重建卡片，只逐张切换显隐，
          518 次 display 切换远比重建整表便宜，松手后名单立即到位不卡顿 */
@@ -1092,12 +1170,27 @@
         if(n === 0 && !emp){
           emp = document.createElement("div");
           emp.className = "empty";
-          emp.textContent = "没有符合条件的股票，松一下筛选条件试试。";
+          emp.innerHTML = '没有符合条件的股票，松一下筛选条件试试。<br><button class="resetbtn" type="button" data-reset="1">清除全部筛选</button>';
           $("cards").appendChild(emp);
         } else if(n > 0 && emp){ emp.remove(); }
         $("shown").innerHTML = shownHTML(n);
       }
+      /* 一键重置：清掉搜索 / 池 / 行业 / 排序 / 最低分，控件与状态同步复位 */
+      function resetFilters(){
+        state.q = ""; state.pool = "全部"; state.ind = ""; state.sort = "s"; state.minScore = 0;
+        $("q").value = ""; syncClearBtn();
+        $("ind").value = ""; $("sort").value = "s";
+        $("minScore").value = 0;
+        $("minScoreVal").textContent = "不限";
+        Array.prototype.forEach.call($("pools").querySelectorAll("[data-pool]"), function(c){
+          c.setAttribute("aria-pressed", c.getAttribute("data-pool") === "全部" ? "true" : "false");
+        });
+        moveInk();
+        listSig = null;
+        renderList();
+      }
       $("cards").addEventListener("click", function(e){
+        if(e.target.closest("[data-reset]")){ resetFilters(); return; }
         var c = e.target.closest("[data-code]"); if(!c) return;
         openDetail(c.getAttribute("data-code"));
       });
@@ -1172,6 +1265,8 @@
         $("detail").classList.add("open");
         if(window.innerWidth<=960){ $("scrim").classList.add("on"); }
         var cb = $("dClose"); if(cb) cb.addEventListener("click", closeDetail);
+        /* 移动端弹层打开后把焦点送到关闭按钮，键盘/读屏用户不用从头找关闭入口 */
+        if(window.innerWidth<=960 && cb){ try{ cb.focus({ preventScroll:true }); }catch(err){} }
         if(window.innerWidth>960){ $("detail").scrollTop = 0; }
         if(!reduceMotion){
           requestAnimationFrame(function(){ requestAnimationFrame(function(){
@@ -1181,7 +1276,19 @@
           }); });
         }
       }
-      function closeDetail(){ $("detail").classList.remove("open"); $("scrim").classList.remove("on"); }
+      var lastCardEl = null;
+      document.addEventListener("click", function(e){
+        var c = e.target.closest && e.target.closest("[data-code]");
+        if(c) lastCardEl = c;
+      }, true);
+      function closeDetail(){
+        var wasOpen = $("detail").classList.contains("open");
+        $("detail").classList.remove("open"); $("scrim").classList.remove("on");
+        /* 关闭后焦点还给刚才点的卡片，键盘用户接着原来的位置继续浏览 */
+        if(wasOpen && lastCardEl && document.contains(lastCardEl)){
+          try{ lastCardEl.focus({ preventScroll:true }); }catch(err){}
+        }
+      }
       $("scrim").addEventListener("click", closeDetail);
       document.addEventListener("keydown", function(e){ if(e.key==="Escape") closeDetail(); });
 
@@ -1226,6 +1333,22 @@
         var p = presets[Number(b.getAttribute("data-preset"))];
         $("capRange").value = p.cap; $("priceRange").value = p.price; labUpdate();
       });
+
+      /* 回到顶部 + 筛选条吸顶阴影：滚动时用 rAF 节流，只切换 class，不碰布局 */
+      var backTop = $("backTop"), ctlEl = document.querySelector(".controls"), scrollTick = false;
+      function onScroll(){
+        if(scrollTick) return; scrollTick = true;
+        requestAnimationFrame(function(){
+          scrollTick = false;
+          backTop.classList.toggle("on", window.scrollY > 720);
+          if(ctlEl) ctlEl.classList.toggle("stuck", ctlEl.getBoundingClientRect().top <= 11);
+        });
+      }
+      window.addEventListener("scroll", onScroll, { passive:true });
+      backTop.addEventListener("click", function(){
+        window.scrollTo({ top:0, behavior: reduceMotion ? "auto" : "smooth" });
+      });
+      onScroll();
 
       renderPoolChips();
       renderList();
