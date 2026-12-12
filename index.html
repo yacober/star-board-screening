@@ -145,6 +145,21 @@
       input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--blue)}
       input[type=range]::-moz-range-thumb{width:26px;height:26px;border:none;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(28,36,52,.28),0 0 0 1px rgba(28,36,52,.05)}
       .subrow input[type=range]{width:150px;flex:none}
+      .subrow .slabel{display:flex;align-items:center;gap:8px}
+
+      /* 自绘滑杆：不使用原生 range 控件，拖动完全由指针/触摸事件驱动，
+         避免个别手机 WebView 里原生滑杆被页面滚动接管、或与脚本层互相打架导致拖不动 */
+      .cslider{position:relative;flex:none;width:150px;height:36px;touch-action:none;cursor:pointer;
+        -webkit-tap-highlight-color:transparent;border-radius:999px;outline-offset:2px}
+      .cslider .cs-track{position:absolute;left:13px;right:13px;top:50%;height:6px;transform:translateY(-50%);
+        border-radius:3px;background:rgba(120,130,150,.28);overflow:hidden}
+      .cslider .cs-fill{position:absolute;left:0;top:0;height:100%;width:0%;border-radius:3px;background:var(--blue)}
+      .cslider .cs-thumb{position:absolute;top:50%;left:13px;width:26px;height:26px;border-radius:50%;background:#fff;
+        box-shadow:0 1px 4px rgba(28,36,52,.28),0 0 0 1px rgba(28,36,52,.05);
+        transform:translate(-50%,-50%);transition:transform .15s var(--spring);pointer-events:none}
+      .cslider:active .cs-thumb{transform:translate(-50%,-50%) scale(1.12)}
+      .cslider:focus-visible{outline:2px solid var(--blue)}
+      .lab-ctl .cslider{width:100%}
 
       .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:10px}
       .scard{padding:13px 15px;text-align:left;width:100%;display:block;border-radius:20px;color:var(--ink);
@@ -538,7 +553,7 @@
                   <option value="">全部行业</option>
                 </select>
               </label>
-              <label>最低综合分 <input type="range" id="minScore" min="0" max="85" step="1" value="0" aria-label="最低综合分" /> <b id="minScoreVal">不限</b></label>
+              <div class="slabel"><span>最低综合分</span> <div class="cslider" id="minScore" data-min="0" data-max="85" data-step="1" data-value="0" role="slider" tabindex="0" aria-label="最低综合分" aria-valuemin="0" aria-valuemax="85" aria-valuenow="0" aria-valuetext="不限"><span class="cs-track"><span class="cs-fill"></span></span><span class="cs-thumb"></span></div> <b id="minScoreVal">不限</b></div>
             </div>
           </div>
           <p class="shown" id="shown"></p>
@@ -557,11 +572,11 @@
         <div class="lab-grid">
           <div class="lab-ctl">
             <label>总市值上限 <span><input type="number" id="capNum" min="50" max="3000" step="10" value="300" /> <b>亿</b></span></label>
-            <input type="range" id="capRange" min="50" max="3000" step="10" value="300" aria-label="总市值上限（亿）" />
+            <div class="cslider" id="capRange" data-min="50" data-max="3000" data-step="10" data-value="300" role="slider" tabindex="0" aria-label="总市值上限（亿）" aria-valuemin="50" aria-valuemax="3000" aria-valuenow="300"><span class="cs-track"><span class="cs-fill"></span></span><span class="cs-thumb"></span></div>
           </div>
           <div class="lab-ctl">
             <label>股价上限 <span><input type="number" id="priceNum" min="20" max="1050" step="5" value="200" /> <b>元</b></span></label>
-            <input type="range" id="priceRange" min="20" max="1050" step="5" value="200" aria-label="股价上限（元）" />
+            <div class="cslider" id="priceRange" data-min="20" data-max="1050" data-step="5" data-value="200" role="slider" tabindex="0" aria-label="股价上限（元）" aria-valuemin="20" aria-valuemax="1050" aria-valuenow="200"><span class="cs-track"><span class="cs-fill"></span></span><span class="cs-thumb"></span></div>
           </div>
         </div>
         <div class="lab-out">
@@ -744,12 +759,6 @@
       function fmtInt(n){ if(n===null||n===undefined||isNaN(n)) return "—"; return Math.round(n).toLocaleString("zh-CN"); }
       function peTxt(pe){ if(pe===null||pe===undefined||isNaN(pe)) return "—"; if(pe<0) return "不适用（亏损）"; if(pe>=1000) return fmtInt(pe); return fmt(pe,1); }
       function poolCls(po){ return po==="入选池"?"core":(po==="观察池"?"watch":"out"); }
-      function paintRange(el){
-        if(!el) return;
-        var min = Number(el.min), max = Number(el.max), v = Number(el.value);
-        var p = max>min ? Math.max(0, Math.min(100, (v-min)/(max-min)*100)) : 0;
-        el.style.setProperty("--p", p+"%");
-      }
       function chgCls(ch){ return ch>0?"up":(ch<0?"dn":"flat"); }
       function chgTxt(ch){ if(ch===null||ch===undefined||isNaN(ch)) return "—"; return (ch>0?"+":"")+fmt(ch,2)+"%"; }
       function reasonHTML(r){
@@ -849,54 +858,120 @@
       $("q").addEventListener("input", function(){ state.q = this.value.trim(); renderList(); });
       $("sort").addEventListener("change", function(){ state.sort = this.value; renderList(); });
       $("ind").addEventListener("change", function(){ state.ind = this.value; renderList(); });
+      /* 拖动时名单重渲染节流：数值与标签立即更新，名单最多每帧重排一次，
+         避免 518 张卡片的重建把主线程堵住、让滑块拇指看起来冻住 */
+      var minRenderQueued = false;
+      function queueRenderList(){
+        if(minRenderQueued) return;
+        minRenderQueued = true;
+        var run = function(){ minRenderQueued = false; renderList(); };
+        if(window.requestAnimationFrame) requestAnimationFrame(run); else setTimeout(run, 16);
+      }
       $("minScore").addEventListener("input", function(){
-        paintRange(this);
         state.minScore = Number(this.value);
         $("minScoreVal").textContent = state.minScore===0 ? "不限" : "≥ "+state.minScore;
-        renderList();
+        queueRenderList();
       });
+      $("minScore").addEventListener("change", function(){ renderList(); });
 
-      /* 滑杆触摸拖动增强：手指在滑杆上拖动时，用指针事件直接驱动数值，
-         避免页面滚动（尤其筛选条吸顶后）把拖动手势抢走导致滑杆失效。
-         CSS 侧 input[type=range] 已设 touch-action:none 配合。鼠标与键盘仍走原生行为。 */
-      Array.prototype.forEach.call(document.querySelectorAll('input[type="range"]'), function(el){
-        var drag = null;
-        function applyVal(clientX){
-          var r = el.getBoundingClientRect();
-          var tw = 26, inner = Math.max(1, r.width - tw);
-          var min = Number(el.min), max = Number(el.max), step = Number(el.step) || 1;
-          var ratio = (clientX + (drag ? drag.off : 0) - r.left - tw/2) / inner;
-          ratio = Math.max(0, Math.min(1, ratio));
-          var v = min + ratio * (max - min);
-          v = Math.round(v / step) * step;
-          v = Math.max(min, Math.min(max, v));
-          if(String(v) !== String(el.value)){
-            el.value = v;
-            el.dispatchEvent(new Event("input", { bubbles:true }));
-          }
+      /* 自绘滑杆驱动：三处滑杆（最低综合分、市值上限、股价上限）都不再用原生
+         input[type=range]。原生滑杆在部分手机 WebView 里拖动会被页面滚动接管，
+         上一版在原生控件上再叠一层指针事件劫持也没有解决——两层互相打架。
+         这里改成普通 div + 指针捕获自管拖动：按下即按位置取值，移动时先同步
+         更新拇指与填充（不依赖重渲染），并对忽略 touch-action 的 WebView 用
+         非被动 touchmove 阻止滚动接管。键盘方向键 / PgUp / PgDn / Home / End 可调。
+         元素保留 value / min / max / step 属性接口，实验室原有逻辑无需改动。 */
+      function makeSlider(el, textFn){
+        var min = Number(el.getAttribute("data-min")), max = Number(el.getAttribute("data-max"));
+        var step = Number(el.getAttribute("data-step")) || 1;
+        var val = Number(el.getAttribute("data-value"));
+        if(isNaN(val)) val = min;
+        el.min = min; el.max = max; el.step = step;
+        var fill = el.querySelector(".cs-fill"), thumb = el.querySelector(".cs-thumb");
+        function paint(){
+          var r = max > min ? (val - min) / (max - min) : 0;
+          var w = el.clientWidth || 0;
+          fill.style.width = (r * 100) + "%";
+          thumb.style.left = (13 + r * Math.max(0, w - 26)) + "px";
+          el.setAttribute("aria-valuenow", String(val));
+          if(textFn) el.setAttribute("aria-valuetext", textFn(val));
         }
-        el.addEventListener("pointerdown", function(e){
-          if(e.pointerType === "mouse" || el.disabled) return;
+        function setVal(v, fire){
+          v = Math.round(v / step) * step;
+          v = Math.round(v * 100) / 100;
+          v = Math.max(min, Math.min(max, v));
+          if(v === val){ paint(); return; }
+          val = v; paint();
+          if(fire) el.dispatchEvent(new Event("input", { bubbles:true }));
+        }
+        Object.defineProperty(el, "value", {
+          configurable: true,
+          get: function(){ return String(val); },
+          set: function(v){ setVal(Number(v), false); }
+        });
+        function valFromX(clientX){
           var r = el.getBoundingClientRect();
-          var tw = 26, inner = Math.max(1, r.width - tw);
-          var min = Number(el.min), max = Number(el.max);
-          var ratio = max > min ? (Number(el.value) - min) / (max - min) : 0;
-          var center = r.left + tw/2 + ratio * inner;
-          var onThumb = Math.abs(e.clientX - center) <= tw;
-          drag = { id:e.pointerId, off: onThumb ? (center - e.clientX) : 0 };
+          var inner = Math.max(1, r.width - 26);
+          var ratio = (clientX - r.left - 13) / inner;
+          ratio = Math.max(0, Math.min(1, ratio));
+          return min + ratio * (max - min);
+        }
+        var dragId = null;
+        el.addEventListener("pointerdown", function(e){
+          dragId = e.pointerId;
           try{ el.setPointerCapture(e.pointerId); }catch(err){}
-          if(el.focus) el.focus();
+          try{ el.focus({ preventScroll:true }); }catch(err){ try{ el.focus(); }catch(err2){} }
           e.preventDefault();
-          if(!onThumb) applyVal(e.clientX);
+          setVal(valFromX(e.clientX), true);
         });
         el.addEventListener("pointermove", function(e){
-          if(!drag || e.pointerId !== drag.id) return;
-          applyVal(e.clientX);
+          if(dragId === null || e.pointerId !== dragId) return;
+          e.preventDefault();
+          setVal(valFromX(e.clientX), true);
         });
-        function endDrag(e){ if(drag && e.pointerId === drag.id) drag = null; }
+        function endDrag(e){
+          if(dragId === null || (e && e.pointerId !== dragId)) return;
+          dragId = null;
+          el.dispatchEvent(new Event("change", { bubbles:true }));
+        }
         el.addEventListener("pointerup", endDrag);
         el.addEventListener("pointercancel", endDrag);
+        /* 兜底：忽略 touch-action 的 WebView 在拖动中仍会试图滚动页面，
+           用非被动 touchmove 在拖动期间直接拦下 */
+        el.addEventListener("touchmove", function(e){ if(dragId !== null) e.preventDefault(); }, { passive:false });
+        el.addEventListener("keydown", function(e){
+          var d = 0;
+          if(e.key === "ArrowRight" || e.key === "ArrowUp") d = step;
+          else if(e.key === "ArrowLeft" || e.key === "ArrowDown") d = -step;
+          else if(e.key === "PageUp") d = step * 10;
+          else if(e.key === "PageDown") d = -step * 10;
+          else if(e.key === "Home"){ e.preventDefault(); setVal(min, true); el.dispatchEvent(new Event("change", { bubbles:true })); return; }
+          else if(e.key === "End"){ e.preventDefault(); setVal(max, true); el.dispatchEvent(new Event("change", { bubbles:true })); return; }
+          else return;
+          e.preventDefault();
+          setVal(val + d, true);
+          el.dispatchEvent(new Event("change", { bubbles:true }));
+        });
+        window.addEventListener("resize", paint);
+        el._repaint = paint;
+        paint();
+      }
+      makeSlider($("minScore"), function(v){ return v === 0 ? "不限" : "大于等于 " + v; });
+      makeSlider($("capRange"));
+      makeSlider($("priceRange"));
+      /* 实验室两个滑杆在折叠面板里，初始化时面板关闭、宽度为 0，拇指位置算不准；
+         面板展开时重绘一次，窗口加载完成后再兜底重绘一次 */
+      function repaintSliders(){
+        ["minScore", "capRange", "priceRange"].forEach(function(id){
+          var el = $(id); if(el && el._repaint) el._repaint();
+        });
+      }
+      Array.prototype.forEach.call(document.querySelectorAll("details.fold"), function(d){
+        d.addEventListener("toggle", function(){
+          if(d.open && window.requestAnimationFrame) requestAnimationFrame(repaintSliders);
+        });
       });
+      window.addEventListener("load", repaintSliders);
 
       /* 明亮 / 暗黑切换：只改 <html data-theme>，不重渲染，筛选状态原样保留 */
       var themeBtn = $("themeBtn");
@@ -1052,7 +1127,6 @@
         return '<button data-preset="'+i+'" class="'+(p.on?"on":"")+'">'+p.label+'</button>';
       }).join("");
       function labUpdate(){
-        paintRange($("capRange")); paintRange($("priceRange"));
         var cap = Number($("capRange").value), price = Number($("priceRange").value);
         $("capNum").value = cap; $("priceNum").value = price;
         var n = 0;
@@ -1086,7 +1160,6 @@
       renderPoolChips();
       renderList();
       labUpdate();
-      paintRange($("minScore"));
       moveInk();
       moveScenInk();
     })();
