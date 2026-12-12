@@ -149,21 +149,30 @@
 
       /* 自绘滑杆：不使用原生 range 控件，拖动完全由指针/触摸事件驱动，
          避免个别手机 WebView 里原生滑杆被页面滚动接管、或与脚本层互相打架导致拖不动 */
-      .cslider{position:relative;flex:none;width:150px;height:36px;touch-action:none;cursor:pointer;
-        -webkit-tap-highlight-color:transparent;border-radius:999px;outline-offset:2px}
-      .cslider .cs-track{position:absolute;left:13px;right:13px;top:50%;height:6px;transform:translateY(-50%);
+      .cslider{position:relative;flex:none;width:170px;height:44px;touch-action:none !important;cursor:pointer;
+        -webkit-tap-highlight-color:transparent;border-radius:999px;outline-offset:2px;
+        -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+      .cslider .cs-track{position:absolute;left:14px;right:14px;top:50%;height:6px;transform:translateY(-50%);
         border-radius:3px;background:rgba(120,130,150,.28);overflow:hidden}
-      .cslider .cs-fill{position:absolute;left:0;top:0;height:100%;width:0%;border-radius:3px;background:var(--blue)}
-      .cslider .cs-thumb{position:absolute;top:50%;left:13px;width:26px;height:26px;border-radius:50%;background:#fff;
+      .cslider .cs-fill{position:absolute;left:0;top:0;height:100%;width:100%;border-radius:3px;background:var(--blue);
+        transform:scaleX(0);transform-origin:left center;will-change:transform}
+      .cslider .cs-thumb{position:absolute;top:50%;left:14px;width:28px;height:28px;border-radius:50%;background:#fff;
         box-shadow:0 1px 4px rgba(28,36,52,.28),0 0 0 1px rgba(28,36,52,.05);
-        transform:translate(-50%,-50%);transition:transform .15s var(--spring);pointer-events:none}
-      .cslider:active .cs-thumb{transform:translate(-50%,-50%) scale(1.12)}
+        transform:translate(-50%,-50%);pointer-events:none;will-change:transform}
+      .cslider.dragging .cs-thumb{transform:translate(-50%,-50%) scale(1.12)}
       .cslider:focus-visible{outline:2px solid var(--blue)}
       .lab-ctl .cslider{width:100%}
 
       .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:10px}
+      /* 卡片有 518 张：不用 backdrop-filter（每张卡一次全屏模糊合成是页面卡顿主因），
+         改用接近不透明的实色底，视觉与毛玻璃基本一致但滚动/拖动不再掉帧；
+         content-visibility 让屏幕外的卡片跳过渲染 */
       .scard{padding:13px 15px;text-align:left;width:100%;display:block;border-radius:20px;color:var(--ink);
+        background:linear-gradient(135deg, rgba(255,255,255,.92), rgba(255,255,255,.82));
+        -webkit-backdrop-filter:none;backdrop-filter:none;
+        content-visibility:auto;contain-intrinsic-size:auto 118px;
         transition:transform .25s var(--spring),box-shadow .25s var(--spring)}
+      html[data-theme="dark"] .scard{background:linear-gradient(135deg, rgba(58,66,84,.94), rgba(44,51,64,.90))}
       .scard:hover{transform:translateY(-2px);box-shadow:var(--inset),var(--shadow-lg)}
       .scard:active{transform:scale(.985)}
       .scard.sel{box-shadow:var(--inset),0 0 0 2px var(--blue),var(--shadow-lg)}
@@ -858,28 +867,24 @@
       $("q").addEventListener("input", function(){ state.q = this.value.trim(); renderList(); });
       $("sort").addEventListener("change", function(){ state.sort = this.value; renderList(); });
       $("ind").addEventListener("change", function(){ state.ind = this.value; renderList(); });
-      /* 拖动时名单重渲染节流：数值与标签立即更新，名单最多每帧重排一次，
-         避免 518 张卡片的重建把主线程堵住、让滑块拇指看起来冻住 */
-      var minRenderQueued = false;
-      function queueRenderList(){
-        if(minRenderQueued) return;
-        minRenderQueued = true;
-        var run = function(){ minRenderQueued = false; renderList(); };
-        if(window.requestAnimationFrame) requestAnimationFrame(run); else setTimeout(run, 16);
-      }
+      /* 拖动期间名单零重渲染：input 只更新数字标签，名单等松手（change）后
+         再一次性更新。此前每帧重建 518 张卡片把主线程堵死，是「拖动卡顿、
+         间歇失效」的直接原因——拇指画得再勤，帧被重建占满也动不了 */
       $("minScore").addEventListener("input", function(){
         state.minScore = Number(this.value);
         $("minScoreVal").textContent = state.minScore===0 ? "不限" : "≥ "+state.minScore;
-        queueRenderList();
       });
-      $("minScore").addEventListener("change", function(){ renderList(); });
+      $("minScore").addEventListener("change", function(){ applyMinScore(); });
 
-      /* 自绘滑杆驱动：三处滑杆（最低综合分、市值上限、股价上限）都不再用原生
-         input[type=range]。原生滑杆在部分手机 WebView 里拖动会被页面滚动接管，
-         上一版在原生控件上再叠一层指针事件劫持也没有解决——两层互相打架。
-         这里改成普通 div + 指针捕获自管拖动：按下即按位置取值，移动时先同步
-         更新拇指与填充（不依赖重渲染），并对忽略 touch-action 的 WebView 用
-         非被动 touchmove 阻止滚动接管。键盘方向键 / PgUp / PgDn / Home / End 可调。
+      /* 自绘滑杆驱动：三处滑杆（最低综合分、市值上限、股价上限）共用。
+         本版针对「间歇失效 + 卡顿」重做手势层：
+         1) 指针与触摸两套事件都接，移动/抬起挂 window——上一版只在滑杆
+            元素上听 pointermove 并依赖指针捕获，部分 WebView 捕获丢失或
+            Pointer Events 间歇不发时整段拖动就没了（点击不受影响，所以
+            「点轨道能用、拖不动」）；window 级触摸监听是兜底。
+         2) 拖动中缓存轨道位置、每帧最多算一次值，拇指只走 transform。
+         3) 拖动中不重排名单（见 minScore 的 input/change 分工）。
+         键盘方向键 / PgUp / PgDn / Home / End 可调。
          元素保留 value / min / max / step 属性接口，实验室原有逻辑无需改动。 */
       function makeSlider(el, textFn){
         var min = Number(el.getAttribute("data-min")), max = Number(el.getAttribute("data-max"));
@@ -888,11 +893,12 @@
         if(isNaN(val)) val = min;
         el.min = min; el.max = max; el.step = step;
         var fill = el.querySelector(".cs-fill"), thumb = el.querySelector(".cs-thumb");
+        /* 拇指与填充只用 transform 更新（合成器线程，不触发布局/重绘） */
         function paint(){
           var r = max > min ? (val - min) / (max - min) : 0;
           var w = el.clientWidth || 0;
-          fill.style.width = (r * 100) + "%";
-          thumb.style.left = (13 + r * Math.max(0, w - 26)) + "px";
+          fill.style.transform = "scaleX(" + r + ")";
+          thumb.style.transform = "translate(" + (-14 + r * Math.max(0, w - 28)) + "px,-50%)" + (dragging ? " scale(1.12)" : "");
           el.setAttribute("aria-valuenow", String(val));
           if(textFn) el.setAttribute("aria-valuetext", textFn(val));
         }
@@ -909,36 +915,68 @@
           get: function(){ return String(val); },
           set: function(v){ setVal(Number(v), false); }
         });
+        /* 拖动状态：按下时缓存轨道几何，移动时只读缓存、不再每帧量 DOM；
+           移动/抬起监听挂在 window 上，指针捕获丢了、手指滑出滑杆区域都不断；
+           触摸与指针两套事件都接（部分手机 WebView 的 Pointer Events 会间歇
+           丢事件，Touch Events 更可靠），靠 dragging 标记防两套重复触发 */
+        var dragging = false, dragRect = null, pendingX = null, rafId = 0;
         function valFromX(clientX){
-          var r = el.getBoundingClientRect();
-          var inner = Math.max(1, r.width - 26);
-          var ratio = (clientX - r.left - 13) / inner;
+          if(!dragRect) dragRect = el.getBoundingClientRect();
+          var inner = Math.max(1, dragRect.width - 28);
+          var ratio = (clientX - dragRect.left - 14) / inner;
           ratio = Math.max(0, Math.min(1, ratio));
           return min + ratio * (max - min);
         }
-        var dragId = null;
-        el.addEventListener("pointerdown", function(e){
-          dragId = e.pointerId;
-          try{ el.setPointerCapture(e.pointerId); }catch(err){}
+        function flushMove(){
+          rafId = 0;
+          if(!dragging || pendingX === null) return;
+          var x = pendingX; pendingX = null;
+          setVal(valFromX(x), true);
+        }
+        function queueMove(clientX){
+          pendingX = clientX;
+          if(!rafId) rafId = requestAnimationFrame(flushMove);
+        }
+        function startDrag(clientX){
+          if(dragging) return;
+          dragging = true;
+          dragRect = el.getBoundingClientRect();
+          el.classList.add("dragging");
           try{ el.focus({ preventScroll:true }); }catch(err){ try{ el.focus(); }catch(err2){} }
-          e.preventDefault();
-          setVal(valFromX(e.clientX), true);
-        });
-        el.addEventListener("pointermove", function(e){
-          if(dragId === null || e.pointerId !== dragId) return;
-          e.preventDefault();
-          setVal(valFromX(e.clientX), true);
-        });
-        function endDrag(e){
-          if(dragId === null || (e && e.pointerId !== dragId)) return;
-          dragId = null;
+          setVal(valFromX(clientX), true);
+        }
+        function endDrag(){
+          if(!dragging) return;
+          dragging = false;
+          dragRect = null;
+          el.classList.remove("dragging");
+          paint();
           el.dispatchEvent(new Event("change", { bubbles:true }));
         }
-        el.addEventListener("pointerup", endDrag);
-        el.addEventListener("pointercancel", endDrag);
-        /* 兜底：忽略 touch-action 的 WebView 在拖动中仍会试图滚动页面，
-           用非被动 touchmove 在拖动期间直接拦下 */
-        el.addEventListener("touchmove", function(e){ if(dragId !== null) e.preventDefault(); }, { passive:false });
+        el.addEventListener("pointerdown", function(e){
+          if(dragging) return;
+          e.preventDefault();
+          try{ el.setPointerCapture(e.pointerId); }catch(err){}
+          startDrag(e.clientX);
+        });
+        el.addEventListener("touchstart", function(e){
+          if(dragging) return;
+          if(e.cancelable) e.preventDefault();
+          var t = e.changedTouches[0]; if(t) startDrag(t.clientX);
+        }, { passive:false });
+        window.addEventListener("pointermove", function(e){
+          if(!dragging) return;
+          if(e.pointerType === "touch" || e.pointerType === "pen" || e.pointerType === "mouse") queueMove(e.clientX);
+        }, { passive:true });
+        window.addEventListener("touchmove", function(e){
+          if(!dragging) return;
+          if(e.cancelable) e.preventDefault();
+          var t = e.changedTouches[0]; if(t) queueMove(t.clientX);
+        }, { passive:false });
+        window.addEventListener("pointerup", endDrag);
+        window.addEventListener("pointercancel", endDrag);
+        window.addEventListener("touchend", endDrag);
+        window.addEventListener("touchcancel", endDrag);
         el.addEventListener("keydown", function(e){
           var d = 0;
           if(e.key === "ArrowRight" || e.key === "ArrowUp") d = step;
@@ -1022,10 +1060,42 @@
           '<span class="sc"><span>'+(state.scen==="stress"?"压力分":"综合分")+'</span><b>'+fmt(sc)+' / 100</b></span>'+veto+'</button>';
       }
 
+      var listSig = null;
+      function sigOf(){
+        return [state.q, state.pool, state.ind, state.sort, state.scen].join("|");
+      }
+      function shownHTML(n){
+        return "当前显示 <b>"+n+"</b> 只"+(state.pool!=="全部" ? " · "+state.pool : "")+(state.ind ? " · "+esc(state.ind) : "")+(state.q ? " · 搜「"+esc(state.q)+"」":"");
+      }
       function renderList(){
         var list = filtered();
-        $("shown").innerHTML = "当前显示 <b>"+list.length+"</b> 只"+(state.pool!=="全部" ? " · "+state.pool : "")+(state.ind ? " · "+esc(state.ind) : "")+(state.q ? " · 搜「"+esc(state.q)+"」":"");
+        listSig = sigOf();
+        $("shown").innerHTML = shownHTML(list.length);
         $("cards").innerHTML = list.length ? list.map(cardHTML).join("") : '<div class="empty">没有符合条件的股票，松一下筛选条件试试。</div>';
+      }
+      /* 最低分筛选的快速通道：其它条件没变时不重建卡片，只逐张切换显隐，
+         518 次 display 切换远比重建整表便宜，松手后名单立即到位不卡顿 */
+      function applyMinScore(){
+        if(listSig === null || listSig !== sigOf()){ renderList(); return; }
+        var cards = $("cards").children, n = 0, hasCard = false;
+        for(var i = 0; i < cards.length; i++){
+          var el = cards[i], code = el.getAttribute("data-code");
+          if(!code) continue;
+          hasCard = true;
+          var s = byCode[code];
+          var vis = s && scoreOf(s) >= state.minScore;
+          el.style.display = vis ? "" : "none";
+          if(vis) n++;
+        }
+        if(!hasCard){ renderList(); return; }
+        var emp = $("cards").querySelector(".empty");
+        if(n === 0 && !emp){
+          emp = document.createElement("div");
+          emp.className = "empty";
+          emp.textContent = "没有符合条件的股票，松一下筛选条件试试。";
+          $("cards").appendChild(emp);
+        } else if(n > 0 && emp){ emp.remove(); }
+        $("shown").innerHTML = shownHTML(n);
       }
       $("cards").addEventListener("click", function(e){
         var c = e.target.closest("[data-code]"); if(!c) return;
