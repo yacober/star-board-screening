@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light" />
+    <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
     <title>科创板筛选体系</title>
     <style>
@@ -135,7 +135,7 @@
       .shown{font-size:13px;color:var(--ink3);margin:4px 2px 10px}
       .shown b{color:var(--ink)}
 
-      input[type=range]{-webkit-appearance:none;appearance:none;height:36px;min-height:36px;background:transparent;cursor:pointer;touch-action:pan-y;--p:0%}
+      input[type=range]{-webkit-appearance:none;appearance:none;height:36px;min-height:36px;background:transparent;cursor:pointer;touch-action:none;--p:0%}
       input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;
         background:linear-gradient(to right,var(--blue) 0%,var(--blue) var(--p),rgba(120,130,150,.28) var(--p),rgba(120,130,150,.28) 100%)}
       input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:#fff;
@@ -298,13 +298,69 @@
       .srcitem b{display:block;font-size:13.5px;margin-bottom:3px}
       .srcitem span{font-size:13px;color:var(--ink2);line-height:1.55;display:block}
       @media (max-width:640px){.srclist{grid-template-columns:1fr}}
+
+      /* 主题切换按钮与暗黑模式（柔和低对比：深灰底、柔和文字，不用纯黑纯白） */
+      :root{color-scheme:light}
+      .themebtn{display:inline-flex;align-items:center;gap:6px;flex:none;margin-left:auto;min-height:38px;
+        padding:7px 14px;border-radius:999px;border:1px solid var(--glass-line);
+        background:var(--glass-strong);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);
+        box-shadow:var(--inset),var(--shadow);color:var(--ink);font-size:13px;font-weight:650;cursor:pointer;
+        transition:transform .2s var(--spring)}
+      .themebtn svg{width:16px;height:16px;flex:none}
+      .themebtn:active{transform:scale(.96)}
+      .alert.pos{background:var(--down-soft);color:#0b5a33}
+      html[data-theme="dark"]{color-scheme:dark;
+        --ink:#d9dfea; --ink2:#a6b0c3; --ink3:#7f8a9f;
+        --blue:#5b9bff; --blue-deep:#8db6ff; --blue-soft:rgba(91,155,255,.16);
+        --up:#dd6a74; --up-soft:rgba(221,106,116,.13);
+        --down:#45b57e; --down-soft:rgba(69,181,126,.13);
+        --core:#45b57e; --core-soft:rgba(69,181,126,.14);
+        --watch:#d3a94f; --watch-soft:rgba(211,169,79,.15);
+        --out:#d0826b; --out-soft:rgba(208,130,107,.13);
+        --glass:linear-gradient(135deg, rgba(52,60,76,.80), rgba(40,47,60,.68));
+        --glass-strong:linear-gradient(135deg, rgba(58,66,84,.88), rgba(44,51,64,.80));
+        --glass-line:rgba(255,255,255,.13);
+        --hair:rgba(255,255,255,.10);
+        --shadow:0 1px 2px rgba(0,0,0,.25), 0 12px 32px -12px rgba(0,0,0,.45);
+        --shadow-lg:0 2px 6px rgba(0,0,0,.3), 0 24px 48px -16px rgba(0,0,0,.55);
+        --inset:inset 0 1px 0 rgba(255,255,255,.09), inset 0 0 0 1px rgba(255,255,255,.05)}
+      html[data-theme="dark"] body{background:#21252f}
+      html[data-theme="dark"] body::before{background:
+        radial-gradient(560px 420px at 12% -6%, rgba(110,150,235,.16), rgba(110,150,235,0) 70%),
+        radial-gradient(640px 480px at 88% 4%, rgba(225,170,120,.10), rgba(225,170,120,0) 70%),
+        radial-gradient(700px 560px at 78% 88%, rgba(120,205,175,.10), rgba(120,205,175,0) 70%),
+        radial-gradient(520px 420px at 8% 82%, rgba(165,150,230,.10), rgba(165,150,230,0) 70%),
+        linear-gradient(180deg,#272c38,#1e222b)}
+      html[data-theme="dark"] .d-grid div,html[data-theme="dark"] .d-dual div,html[data-theme="dark"] .duo .side,
+      html[data-theme="dark"] .lab-out,html[data-theme="dark"] .fstep,html[data-theme="dark"] .srcitem,
+      html[data-theme="dark"] .dim .reason,html[data-theme="dark"] .disclaimer{
+        background:rgba(255,255,255,.055);border-color:rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+      html[data-theme="dark"] .searchrow input[type=search]{background:rgba(255,255,255,.07)}
+      html[data-theme="dark"] .searchrow input[type=search]:focus{background:rgba(255,255,255,.12)}
+      html[data-theme="dark"] .searchrow select,html[data-theme="dark"] .subrow select,
+      html[data-theme="dark"] .lab-ctl input[type=number],html[data-theme="dark"] .presets button{background:rgba(255,255,255,.08)}
+      html[data-theme="dark"] .pools,html[data-theme="dark"] .scen{background:rgba(255,255,255,.09)}
+      html[data-theme="dark"] .pools .ink,html[data-theme="dark"] .scen .ink{background:rgba(255,255,255,.20);box-shadow:0 2px 8px rgba(0,0,0,.35)}
+      html[data-theme="dark"] .presets button.on{background:#d9dfea;border-color:#d9dfea;color:#232833}
+      html[data-theme="dark"] .snapshot .tag{background:rgba(255,255,255,.14);color:var(--ink);box-shadow:none}
+      html[data-theme="dark"] .alert{box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+      html[data-theme="dark"] .alert.gap{color:#e2c078}
+      html[data-theme="dark"] .alert.info{color:#a5c2f5}
+      html[data-theme="dark"] .alert.veto{color:#efa6ad}
+      html[data-theme="dark"] .alert.pos{color:#7fd6a8}
+      html[data-theme="dark"] .caveats{color:#e2c078;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
     </style>
+    <script>
+      /* 首屏前定主题：默认跟随系统深浅，避免闪烁；切换按钮在页面右上角 */
+      try{ if(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches){ document.documentElement.setAttribute("data-theme","dark"); } }catch(e){}
+    </script>
   </head>
   <body>
     <div class="wrap">
       <div class="snapshot">
         <span class="tag">双情景评分，2026年12月12日</span>
         <span class="note">518 只科创板股票，七维评分后分成入选 / 观察 / 排除三池。下面先看名单，点任意一只股票，再看它的分数、理由和数据来源。</span>
+        <button class="themebtn" id="themeBtn" type="button" aria-pressed="false" aria-label="切换到暗黑模式"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span>暗黑</span></button>
       </div>
 
       <div class="scenbar" aria-label="情景切换">
@@ -800,6 +856,68 @@
         renderList();
       });
 
+      /* 滑杆触摸拖动增强：手指在滑杆上拖动时，用指针事件直接驱动数值，
+         避免页面滚动（尤其筛选条吸顶后）把拖动手势抢走导致滑杆失效。
+         CSS 侧 input[type=range] 已设 touch-action:none 配合。鼠标与键盘仍走原生行为。 */
+      Array.prototype.forEach.call(document.querySelectorAll('input[type="range"]'), function(el){
+        var drag = null;
+        function applyVal(clientX){
+          var r = el.getBoundingClientRect();
+          var tw = 26, inner = Math.max(1, r.width - tw);
+          var min = Number(el.min), max = Number(el.max), step = Number(el.step) || 1;
+          var ratio = (clientX + (drag ? drag.off : 0) - r.left - tw/2) / inner;
+          ratio = Math.max(0, Math.min(1, ratio));
+          var v = min + ratio * (max - min);
+          v = Math.round(v / step) * step;
+          v = Math.max(min, Math.min(max, v));
+          if(String(v) !== String(el.value)){
+            el.value = v;
+            el.dispatchEvent(new Event("input", { bubbles:true }));
+          }
+        }
+        el.addEventListener("pointerdown", function(e){
+          if(e.pointerType === "mouse" || el.disabled) return;
+          var r = el.getBoundingClientRect();
+          var tw = 26, inner = Math.max(1, r.width - tw);
+          var min = Number(el.min), max = Number(el.max);
+          var ratio = max > min ? (Number(el.value) - min) / (max - min) : 0;
+          var center = r.left + tw/2 + ratio * inner;
+          var onThumb = Math.abs(e.clientX - center) <= tw;
+          drag = { id:e.pointerId, off: onThumb ? (center - e.clientX) : 0 };
+          try{ el.setPointerCapture(e.pointerId); }catch(err){}
+          if(el.focus) el.focus();
+          e.preventDefault();
+          if(!onThumb) applyVal(e.clientX);
+        });
+        el.addEventListener("pointermove", function(e){
+          if(!drag || e.pointerId !== drag.id) return;
+          applyVal(e.clientX);
+        });
+        function endDrag(e){ if(drag && e.pointerId === drag.id) drag = null; }
+        el.addEventListener("pointerup", endDrag);
+        el.addEventListener("pointercancel", endDrag);
+      });
+
+      /* 明亮 / 暗黑切换：只改 <html data-theme>，不重渲染，筛选状态原样保留 */
+      var themeBtn = $("themeBtn");
+      var moonSVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span>暗黑</span>';
+      var sunSVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><span>明亮</span>';
+      function syncThemeBtn(){
+        var dark = document.documentElement.getAttribute("data-theme") === "dark";
+        themeBtn.setAttribute("aria-pressed", dark ? "true" : "false");
+        themeBtn.setAttribute("aria-label", dark ? "切换到明亮模式" : "切换到暗黑模式");
+        themeBtn.innerHTML = dark ? sunSVG : moonSVG;
+      }
+      themeBtn.addEventListener("click", function(){
+        if(document.documentElement.getAttribute("data-theme") === "dark"){
+          document.documentElement.removeAttribute("data-theme");
+        } else {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+        syncThemeBtn();
+      });
+      syncThemeBtn();
+
       function filtered(){
         var q = state.q.toLowerCase();
         var list = stocks.filter(function(s){
@@ -877,7 +995,7 @@
           '<div><span>Δ_F 流动性（北向扣减）</span><b>'+(s.dF>0?"+":"")+fmt(s.dF)+'</b></div>'+
           '<div><span>Δ_G 政策对冲</span><b>'+(s.dG>0?"+":"")+fmt(s.dG)+'</b></div>'+
           '<div><span>E / F / G（基线 → 压力）</span><b>'+fmt(s.E)+'→'+fmt(s.Es)+' · '+fmt(s.F)+'→'+fmt(s.Fs)+' · '+fmt(s.G)+'→'+fmt(s.Gs)+'</b></div></div>'+
-          ((s.go && s.go!=="无") ? '<div class="alert gap" style="background:var(--down-soft);color:#0b5a33"><span class="atitle">政策对冲标记：政策对冲生效</span>588000 科创 50ETF 成分股，G 维 +1.0（封顶 5 分）。</div>' : '')+
+          ((s.go && s.go!=="无") ? '<div class="alert pos"><span class="atitle">政策对冲标记：政策对冲生效</span>588000 科创 50ETF 成分股，G 维 +1.0（封顶 5 分）。</div>' : '')+
           (s.nb==="⚠滞后"
             ? '<div class="alert info"><span class="atitle">北向标记：⚠滞后</span>北向持股为 as-of 2026-09-30 季末代理口径（东财十大流通股东中香港中央结算有限公司占流通股比），滞后约 10 周，Q4 变动未反映。</div>'
             : '<div class="alert info"><span class="atitle">北向标记：北向缺失</span>未进前十大流通股东，无北向持股数据，δ_F = 0；不得解读为无敞口——无法确认是 0 还是小额持有。</div>');
