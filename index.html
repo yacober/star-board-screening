@@ -45,7 +45,28 @@
       button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
       input,select{font:inherit}
       :focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:8px}
-      .wrap{max-width:1180px;margin:0 auto;padding:20px 16px 44px}
+      .wrap{max-width:1180px;margin:0 auto;padding:20px 16px 44px;display:flex;flex-direction:column}
+      .wrap>*{order:10}
+      .snapshot{order:1}
+      .scenbar{order:2}
+      .stats{order:3}
+      .layout{order:4}
+      .scrim{order:60}
+      .disclaimer{order:90}
+      footer{order:91}
+
+      .morehead{order:9;font-size:13px;font-weight:700;color:var(--ink3);margin:20px 2px 10px;letter-spacing:.02em}
+      .fold{margin-bottom:10px}
+      .fold>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;
+        padding:14px 18px;border-radius:18px;font-size:15px;font-weight:700;color:var(--ink);
+        background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);
+        border:1px solid var(--glass-line);box-shadow:var(--inset),var(--shadow);-webkit-tap-highlight-color:transparent}
+      .fold>summary::-webkit-details-marker{display:none}
+      .fold>summary::after{content:"展开";flex:none;font-size:12.5px;font-weight:650;color:var(--blue-deep);background:var(--blue-soft);border-radius:999px;padding:3px 12px}
+      .fold[open ]>summary::after{content:"收起"}
+      .fold[open ]>summary{margin-bottom:10px}
+      .fold .panel,.fold .funnel,.fold .snapgrid{margin-bottom:0}
+      .fold .snapgrid{margin-bottom:0}
       .glass{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);
         border:1px solid var(--glass-line);box-shadow:var(--inset),var(--shadow);border-radius:var(--radius)}
 
@@ -58,7 +79,7 @@
       .snap span{display:block;color:var(--ink3);font-size:12px;margin-bottom:2px}
       .snap b{display:block;font-size:14.5px;line-height:1.4;font-weight:650}
       .snap small{display:block;color:var(--ink2);font-size:12px;line-height:1.45;margin-top:2px}
-      .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+      .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
       .stat{padding:14px 16px;border-radius:var(--radius)}
       .stat b{display:block;font-size:26px;line-height:1.12;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
       .stat span{color:var(--ink2);font-size:12.5px}
@@ -243,7 +264,7 @@
 
       @media (max-width:960px){
         .layout{grid-template-columns:minmax(0,1fr)}
-        .stats{grid-template-columns:repeat(3,1fr)}
+        .stats{grid-template-columns:repeat(2,1fr)}
         .snapgrid{grid-template-columns:repeat(2,1fr)}
         .stat b{font-size:21px}
         .controls{top:8px}
@@ -278,18 +299,19 @@
     <div class="wrap">
       <div class="snapshot">
         <span class="tag">v3 双情景 · 2026-12-12</span>
-        <span class="note">A–G 七维 100 分制（B25 / C20 / D20 / E15 / F10 / G10，A 一票否决）· 基线版 = v2b 评分原样引用；压力版 = 同一批股票在「美联储中位路径 +100bp」情景下只调 E / F / G 三维重算 · 点任意股票看基线分、压力分、Δ 分解与五件套溯源</span>
+        <span class="note">518 只科创板股票，七维评分后分成入选 / 观察 / 排除三池。下面先看名单，点任意一只股票，再看它的分数、理由和数据来源。</span>
       </div>
 
       <div class="scenbar" aria-label="情景切换">
         <span class="lbl">查看情景</span>
         <div class="scen" id="scen" role="group" aria-label="基线版与压力版切换"><span class="ink" id="scenInk"></span>
-          <button data-scen="base" aria-pressed="true">基线版（v2b 评分）</button>
-          <button data-scen="stress" aria-pressed="false">压力版（+100bp 情景测算）</button>
+          <button data-scen="base" aria-pressed="true">基线版</button>
+          <button data-scen="stress" aria-pressed="false">压力版</button>
         </div>
-        <span class="desc" id="scenDesc">当前看的是基线版：2026-12-11 快照下的 v2b 评分，三池 49 / 149 / 320。切换到压力版后，列表、池筛选与详情按压力分与压力池呈现；每张卡片与详情始终同时显示两版分数与 Δ。</span>
+        <span class="desc" id="scenDesc">基线版是当前评分；压力版是「美联储再多加息 100bp」情景下的测算分。名单和卡片会跟着切换，细节在每只股票的详情里。</span>
       </div>
 
+      <details class="fold"><summary>数据快照（时点与来源）</summary>
       <div class="snapgrid" aria-label="评分数据快照">
         <div class="snap glass"><span>查询时刻</span><b>2026-12-12 00:40</b><small>Asia/Shanghai</small></div>
         <div class="snap glass"><span>行情 as-of</span><b>2026-12-10 收盘</b><small>最新价 / 总市值 / PE / PB（东财快照）；K 线截止 2026-12-11（新浪）</small></div>
@@ -297,9 +319,12 @@
         <div class="snap glass"><span>最新公告披露日范围</span><b>2026-10-20 至 2026-12-11</b><small>巨潮 cninfo，每只最新公告均有公告编号与 PDF 链接</small></div>
         <div class="snap glass"><span>A 类文件数</span><b>1036 份</b><small>定期报告 518 份 + 最新公告 518 份；v2b 另接入解禁 / 监管 / 事件 / 研发人员专利 / 单季环比 / 医药管线 / 公告编号对齐 7 份新数据</small></div>
       </div>
+      </details>
 
       <div class="stats" id="stats"></div>
 
+      <div class="morehead">详细数据与方法说明 · 点开任意一条展开</div>
+      <details class="fold"><summary>双情景对照 · 基线 vs 压力版明细</summary>
       <section class="panel glass" aria-label="双情景对照">
         <h2>双情景对照（v3 · 基线 v2b vs 美联储 +100bp 压力版）</h2>
         <p><b>压力版是情景测算，不是宏观预测</b>：不预测美联储会不会加息、不预测大盘走势，也不改任何 A 类事实——财报、行情、公告、行业归属全部沿用基线快照，只按情景参数重算 E（估值）、F（流动性）、G（政策对冲）三维，A / B / C / D 与权重不变。压力路径取 2026 年 9 月 SEP 中位（2026 年 4.1% → 2027 年 4.1% → 2028 年 3.9% → 长期 3.2%）+100bp，即 5.1% → 5.1% → 4.9% → 长期 4.2%。</p>
@@ -390,7 +415,9 @@
           <li>Δ 理论区间 [−7.0, +2.0]，本版实测 [−5.75, +2.00]；Δ≤−5 共 2 只，Δ≤−3 共 20 只。Δ 最差 3 只：688031 星环科技-U −5.75（E −3.75 / F −2.00）、688686 奥普特 −5.60（E −4.98 / F −0.62）、688131 皓元医药 −4.49（E −3.75 / F −0.74）。</li>
         </ul>
       </section>
+      </details>
 
+      <details class="fold"><summary>五层漏斗（筛选流程）</summary>
       <section class="funnel glass" aria-label="五层漏斗">
         <h2>五层漏斗（v2b 执行版）</h2>
         <div class="fsteps">
@@ -407,7 +434,9 @@
           <div class="fstep"><b>L5 分池</b><span class="n">49 / 149 / 320</span><span>入选池 49 · 观察池 149 · 排除池 320；较 v2 全池变动 85 只（含否决跨池 9 只）</span></div>
         </div>
       </section>
+      </details>
 
+      <details class="fold"><summary>入选池 Top 10 明细</summary>
       <section class="panel glass" aria-label="入选池 Top 10">
         <h2>入选池 Top 10（基线 v2b）</h2>
         <div class="tscroll"><table>
@@ -425,7 +454,9 @@
         </table></div>
         <p>每维 0–5 分，综合分 = B×5 + C×4 + D×4 + E×3 + F×2 + G×2（满分 100）。入选池为综合分前 50 名剔除 A 维否决者：第 50 名 688166 博瑞医药 66.00 在池内，第 26 名 688712 北芯生命（68.68）被 A 维否决直入排除池、否决不递补，故入选池 49 只。第 200 / 201 名分界线为 688338 赛科希德 55.41 / 688015 交控科技 55.28。点下方任意股票看逐维理由。</p>
       </section>
+      </details>
 
+      <details class="fold"><summary>v2b 变动对照（vs v2）</summary>
       <section class="panel glass" aria-label="v2b 变动对照">
         <h2>v2b 变动对照（vs v2 · 2026-12-11）</h2>
         <p>v2b 于 2026-12-12 接入 7 份缺口填补数据（单季环比、业绩预告 / 中标、解禁减持、立案监管、财报公告编号、研发人员 / 专利、医药管线）重算：三池由 49 / 155 / 314 变为 49 / 149 / 320，全池共 85 只换池（含 A 维否决导致的 9 只跨池）；综合分中位 54.11 → 52.93，P90 67.94 → 65.87，最高 85.26 → 83.8。规则变化四处：C 研发改五项加权、D 成长新增单季环比、G 行业改主题 70% + 事件 30%、财报溯源改用公告编号；A 维否决线（立案调查，或未来 90 天解禁 ≥30%）首次启用。</p>
@@ -491,6 +522,7 @@
           <tr><td>688613 奥精医疗</td><td class="num">41.16</td><td class="num">470</td><td>观察池</td><td>立案调查1起</td></tr>
         </table></div>
       </section>
+      </details>
 
       <div class="layout">
         <div>
@@ -499,13 +531,7 @@
               <input type="search" id="q" placeholder="搜代码或名称，如 688127 / 蓝特" aria-label="搜索股票" />
               <select id="sort" aria-label="排序">
                 <option value="s">按综合分（当前情景）</option>
-                <option value="d">按 Δ 跌幅</option>
-                <option value="B">按 B 基本面</option>
-                <option value="C">按 C 研发</option>
-                <option value="D">按 D 成长</option>
-                <option value="E">按 E 估值</option>
-                <option value="F">按 F 流动性</option>
-                <option value="G">按 G 行业</option>
+                <option value="d">按压力变化 Δ（跌幅优先）</option>
                 <option value="m">按总市值</option>
                 <option value="p">按股价</option>
                 <option value="ch">按当日涨跌</option>
@@ -526,11 +552,12 @@
         </div>
 
         <aside class="panel glass detail" id="detail" aria-label="股票详情">
-          <div class="placeholder">点左边任意一只股票，这里看它的六维分数、每维得分理由与五件套溯源。</div>
+          <div class="placeholder">点任意一只股票，这里看它的股价、市值、逐维分数、每维得分理由，以及基线 / 压力双情景对照。</div>
         </aside>
       </div>
       <div class="scrim" id="scrim"></div>
 
+      <details class="fold"><summary>阈值实验室 · L2 两条线试算</summary>
       <section class="panel glass" aria-label="阈值实验室">
         <h2>阈值实验室 — L2 两条线自己拉</h2>
         <div class="lab-grid">
@@ -551,7 +578,9 @@
         <div class="presets" id="presets"></div>
         <p class="lab-note">试算基于 619 家有价股票，只算股价、市值两条线。当前 300 亿 / 200 元档：两线通过 529 家，其中 11 家是 ST，扣掉正好是评分池 518 家（第 12 家 ST 是 *ST卓然，无行情，不在 619 家里）。备选组合（2026-12-10 复核重算）：市值 1000 亿 + 股价 300 元 → 两线通过 591 家、扣 ST 后 580 家；500 亿 + 200 元 → 559 / 548 家；300 亿 + 100 元 → 506 / 496 家；200 亿 + 200 元 → 498 / 487 家。选 300 亿 / 200 元，是因为市值线约在全板 P87、股价线约在 P94，都贴着「极高」的分位。L2 在 v2b 沿用，未变。</p>
       </section>
+      </details>
 
+      <details class="fold"><summary>v2b 阈值表</summary>
       <section class="panel glass" aria-label="v2b 阈值表">
         <h2>v2b 阈值表（先算各指标分布的分位数再定）</h2>
         <p>口径：同比为 Q3 季报同比，CAGR 为 2022→2025 年报复合，PE 为 TTM（东财快照值），PS = 总市值 / 营收 2025，波动率与回撤为近 60 日收盘价口径。聚合：B 维 8 项等权均值×5；C 维五项加权（研发费用率 40% / 研发投入增长 15% / 研发人员占比 20% / 发明专利 15% / 管线 10%，管线为医药生物独有、非医药按前四项归一化）×5；D 维 4 项等权均值×5（新增单季环比）；E 维可用项等权均值×5；F 维 4 项等权均值×5；G 维 = 申万主题分×0.7 + 事件分×0.3 后×5。</p>
@@ -588,7 +617,9 @@
         </table></div>
         <p>五件套：每维得分理由格式为「指标值（口径，档位）｜来源类别｜原文定位｜数据截止日」；财务数来源 A1、定位改用公告编号（与披露日逐条对齐、0 不匹配；2 只以 IPO 文件为报告载体并注明）；行情数来源 A3、定位用 as-of 交易日；行业来源 A3、定位注明当前快照。舍入说明：综合分由四舍五入后的分维分加权得出，与未舍入分维分加权相差 ≤0.02，属系统性舍入，不是数据错误。换手率口径：20 日均换手率按流通股本（与 2026-12-10 东财快照口径一致）。修正记录：688485 九州一轨总资产以多年财务文件的 1,835,308,442.65 为准（v1 文件的 1,870,308,442.65 记为异常，商誉占比据此计算）。</p>
       </section>
+      </details>
 
+      <details class="fold"><summary>评分口径与分池规则</summary>
       <section class="panel glass" aria-label="评分口径与分池规则">
         <h2>评分口径与分池规则（v2b）</h2>
         <div class="tscroll"><table>
@@ -612,7 +643,9 @@
           <li>回撤纪律：科创 50 一年年化波动率 46.48%。单只从买入后高点回撤 30% 触发复核（业绩是否变脸、赛道逻辑是否破坏、是否只是板块回调），不是自动卖出。2026-11-16 科创 50 单日跌 5.16%、前期龙头自高点回撤超 70%，就是这条纪律的现实依据。</li>
         </ul>
       </section>
+      </details>
 
+      <details class="fold"><summary>数据缺口与待核实清单</summary>
       <section class="panel glass" aria-label="数据缺口与待核实清单">
         <h2>数据缺口与待核实清单（v2b 更新）</h2>
         <p><b>已补（8 项，v2b 接入）</b>：</p>
@@ -660,11 +693,14 @@
           <li>本次为单期快照评分，未做追踪模式；v2 → v2b 的变化项已单列于上方变动对照。</li>
         </ul>
       </section>
+      </details>
 
+      <details class="fold"><summary>参考信息（不参与评分）</summary>
       <section class="panel glass" aria-label="参考信息">
         <h2>参考信息（不参与评分）</h2>
         <p><b>本次未采集。</b>参考栏为空，不含任何 B 类内容，不参与评分与池判定。以下均未核实，不计入任何分数与池判定。</p>
       </section>
+      </details>
 
       <div class="disclaimer">本结果仅基于法定披露与权威原文做结构化筛选，参考层信息未经核实，不构成投资建议，需人工复核公告原文。</div>
 
@@ -732,11 +768,10 @@
         counts = countsFor(pk);
         var maxv = Math.max.apply(null, stocks.map(function(s){ return s[key]; }));
         $("stats").innerHTML =
-          '<div class="stat glass"><b>624</b><span>全集（688 开头 623 + 689009）</span></div>'+
-          '<div class="stat glass"><b>518</b><span>进入评分池 · '+(state.scen==="stress"?"压力分":"综合分")+'中位 '+fmt(medianOf(key))+'</span></div>'+
-          '<div class="stat glass core"><b>'+counts["入选池"]+'</b><span>入选池（最高 '+fmt(maxv)+'）</span></div>'+
+          '<div class="stat glass"><b>518</b><span>只进入评分</span></div>'+
+          '<div class="stat glass core"><b>'+counts["入选池"]+'</b><span>入选池</span></div>'+
           '<div class="stat glass watch"><b>'+counts["观察池"]+'</b><span>观察池</span></div>'+
-          '<div class="stat glass out"><b>'+counts["排除池"]+'</b><span>排除池（第 201 名起，另含 A 维否决 16 只）</span></div>';
+          '<div class="stat glass out"><b>'+counts["排除池"]+'</b><span>排除池</span></div>';
       }
       renderStats();
 
@@ -791,8 +826,8 @@
         Array.prototype.forEach.call($("scen").querySelectorAll("[data-scen]"), function(c){ c.setAttribute("aria-pressed", c===b ? "true":"false"); });
         moveScenInk();
         $("scenDesc").textContent = state.scen==="stress"
-          ? "当前看的是压力版：美联储中位路径 +100bp 情景测算（参数集 stress-params v1，点阵图有效期至 2026-12-16），三池 49 / 150 / 319，Δ 中位 −1.26。压力版是情景测算，不是宏观预测。"
-          : "当前看的是基线版：2026-12-11 快照下的 v2b 评分，三池 49 / 149 / 320。切换到压力版后，列表、池筛选与详情按压力分与压力池呈现；每张卡片与详情始终同时显示两版分数与 Δ。";
+          ? "现在看的是压力版：假设美联储再多加息 100bp 后的测算分，三池 49 / 150 / 319。这是情景测算，不是预测。"
+          : "基线版是当前评分；压力版是「美联储再多加息 100bp」情景下的测算分。名单和卡片会跟着切换，细节在每只股票的详情里。";
         renderStats();
         renderPoolChips();
         renderList();
@@ -835,22 +870,13 @@
       function cardHTML(s){
         var sc = scoreOf(s), po = poolOf(s);
         var pct = Math.max(0, Math.min(100, sc/100*100));
-        var gap = (s.gap && s.gap!=="无") ? '<span class="gapflag">缺口：'+esc(s.gap)+'</span>' : '';
-        var veto = s.v ? '<span class="vetoflag">A 维否决：'+esc(s.v)+'</span>' : '';
-        var flags = '';
-        if(s.go && s.go!=="无") flags += '<span class="flag off">政策对冲生效（588000 成分股）</span>';
-        flags += (s.nb==="⚠滞后") ? '<span class="flag nb">北向 ⚠滞后 09-30</span>' : '<span class="flag miss">北向缺失</span>';
-        if(s.poS!==s.po) flags += '<span class="flag move">'+(state.scen==="stress" ? "基线："+s.po : "压力："+s.poS)+'</span>';
+        var veto = s.v ? '<span class="vetoflag">已被否决 · 点开看原因</span>' : '';
         return '<button class="scard glass'+(state.sel===s.c?" sel":"")+'" data-code="'+s.c+'">'+
-          '<span class="top"><span><span class="nm">'+esc(s.n)+'</span><br><span class="cd">'+s.c+' · '+esc(s.ind)+' · 第 '+rankOf(s)+' 名</span></span>'+
+          '<span class="top"><span><span class="nm">'+esc(s.n)+'</span><br><span class="cd">'+s.c+' · '+esc(s.ind)+'</span></span>'+
           '<span class="badge '+poolCls(po)+'">'+po+'</span></span>'+
           '<span class="pr"><b>¥'+fmt(s.p)+'</b><span class="chg '+chgCls(s.ch)+'">'+chgTxt(s.ch)+'</span></span>'+
-          '<span class="meta"><span>市值 '+fmt(s.m,1)+' 亿</span><span>PE '+peTxt(s.pe)+'</span><span>PB '+fmt(s.pb)+'</span></span>'+
-          '<span class="meta"><span>B '+fmt(s.B)+' · C '+fmt(s.C)+' · D '+fmt(s.D)+' · E '+fmt(dimOf(s,"E"))+' · F '+fmt(dimOf(s,"F"))+' · G '+fmt(dimOf(s,"G"))+'</span></span>'+
           '<span class="scorebar"><i style="width:'+pct+'%"></i></span>'+
-          '<span class="sc"><span>'+(state.scen==="stress"?"压力分":"综合分")+'</span><b>'+fmt(sc)+' / 100</b></span>'+
-          '<span class="dual"><span>基线 <b>'+fmt(s.s)+'</b> · 压力 <b>'+fmt(s.sS)+'</b></span>'+dChip(s.d)+'</span>'+
-          '<span>'+flags+'</span>'+veto+gap+'</button>';
+          '<span class="sc"><span>'+(state.scen==="stress"?"压力分":"综合分")+'</span><b>'+fmt(sc)+' / 100</b></span>'+veto+'</button>';
       }
 
       function renderList(){
@@ -995,7 +1021,6 @@
       paintRange($("minScore"));
       moveInk();
       moveScenInk();
-      if(window.innerWidth>960 && stocks.length){ openDetail(stocks[0].c); }
     })();
     </script>
   </body>
